@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>FAQ Chatbot</title>
+    <style>
+        body { background: #f8f9fa; font-family: Arial; }
+        .chat-container {
+            width: 430px; margin: 30px auto; background: white;
+            padding: 20px; border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.3);
+        }
+        .chat-box {
+            height: 380px; overflow-y: scroll; padding: 10px;
+            background: #e9ecef; border-radius: 5px;
+        }
+        .user { text-align: right; color: white; background: #007bff;
+                padding: 8px; border-radius: 10px; margin: 5px 0; }
+        .bot { text-align: left; color: white; background: #28a745;
+               padding: 8px; border-radius: 10px; margin: 5px 0; }
+        input { width: 80%; padding: 10px; }
+        button { padding: 10px; background: #007bff; color: white; border: none; }
+        .voice-btn { background: #ff9800; }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <h2>🤖 Smart FAQ Chatbot</h2>
+    <div id="chatbox" class="chat-box"></div>
+    
+    <input type="text" id="userInput" placeholder="Type your question...">
+    <button onclick="sendMessage()">Send</button>
+    <button class="voice-btn" onclick="startVoice()">🎤 Speak</button>
+</div>
+
+<script>
+    const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+
+    function startVoice() {
+        recognition.start();
+    }
+
+    recognition.onresult = function(event) {
+        let voiceText = event.results[0][0].transcript;
+        document.getElementById("chatbox").innerHTML += `<div class='user'><b>You:</b> ${voiceText}</div>`;
+        sendToServer(voiceText);
+    };
+
+    function sendMessage() {
+        let message = document.getElementById("userInput").value;
+        if (message.trim() === "") return;
+        
+        document.getElementById("chatbox").innerHTML += `<div class='user'><b>You:</b> ${message}</div>`;
+        sendToServer(message);
+        document.getElementById("userInput").value = "";
+    }
+
+    function sendToServer(msg) {
+        fetch('/ask', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ question: msg })
+        }).then(response => response.json())
+        .then(data => {
+            document.getElementById("chatbox").innerHTML += `<div class='bot'><b>Bot:</b> ${data.answer}</div>`;
+            speak(data.answer);
+            document.getElementById("chatbox").scrollTop = document.getElementById("chatbox").scrollHeight;
+        });
+    }
+
+    function speak(text) {
+        const speech = new SpeechSynthesisUtterance(text);
+        window.speechSynthesis.speak(speech);
+    }
+
+    document.getElementById("userInput").addEventListener("keypress", function(e) {
+        if (e.key === "Enter") {
+            sendMessage();
+        }
+    });
+</script>
+
+</body>
+</html>
